@@ -1,0 +1,103 @@
+---
+title: "Activity #2 — Insurance Policy Charges: Linear Regression Modeling"
+author:
+  - "Marlonn Dubreuil"
+  - "Teammate 2"
+  - "Teammate 3"
+format:
+  pdf:
+    toc: true
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+---
+```{r}
+usethis::use_git()
+```
+
+```{r}
+#| include: false
+# Packages
+library(tidyverse)
+library(ggplot2)
+library(broom)
+library(knitr)
+library(gt)
+library(patchwork)
+library(car)        # vif
+library(MASS)       # stepAIC (optional)
+library(rsample)    # initial_split
+library(yardstick)  # metrics
+```
+
+```{r}
+#| include: false
+# Read data (adjust filename)
+df <- readr::read_csv("insurance_data_S26.csv")
+
+# Basic structure
+glimpse(df)
+
+# Standardize obvious types (adjust names to match your file)
+df <- df %>%
+  mutate(
+    sex = factor(sex),
+    smoker = factor(smoker),
+    region = factor(region),
+    month = factor(month),
+    children = as.integer(children),
+    prior_claims = as.integer(priorclaims)
+  )
+```
+
+
+```{r}
+#| include: false
+num_vars <- df %>% select(where(is.numeric))
+cat_vars <- df %>% select(where(~is.factor(.x) || is.character(.x)))
+
+num_summary <- num_vars %>%
+  pivot_longer(everything()) %>%
+  group_by(name) %>%
+  summarize(
+    n = sum(!is.na(value)),
+    mean = mean(value, na.rm=TRUE),
+    sd = sd(value, na.rm=TRUE),
+    min = min(value, na.rm=TRUE),
+    q1 = quantile(value, .25, na.rm=TRUE),
+    median = median(value, na.rm=TRUE),
+    q3 = quantile(value, .75, na.rm=TRUE),
+    max = max(value, na.rm=TRUE)
+  )
+
+num_summary %>%
+  gt() %>%
+  tab_header(title = "Numeric Variable Summary")
+```
+
+
+```{r}
+p1 <- ggplot(df, aes(x = charges)) +
+  geom_histogram() +
+  labs(title = "Charges Distribution")
+
+p2 <- ggplot(df, aes(x = smoker, y = charges)) +
+  geom_boxplot() +
+  labs(title = "Charges by Smoker Status")
+
+p3 <- ggplot(df, aes(x = age, y = charges)) +
+  geom_point(alpha = .25) +
+  geom_smooth(method = "lm") +
+  labs(title = "Charges vs Age")
+
+p4 <- ggplot(df, aes(x = bmi, y = charges)) +
+  geom_point(alpha = .25) +
+  geom_smooth(method = "lm") +
+  labs(title = "Charges vs BMI")
+
+(p1 | p2) / (p3 | p4)
+```
+
